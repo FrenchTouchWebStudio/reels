@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Chiffre une maquette HTML : lien personnel, expirant, filigrane au nom du client.
-Usage: protect.py plain.html "Nom client" AAAA-MM-JJ out/index.html  -> affiche l'URL fragment #k=..."""
+Usage: protect.py plain.html "Nom client" AAAA-MM-JJ out/index.html [cle_existante]  -> affiche #k=...
+Pour mettre a jour une maquette deja envoyee, repasser sa cle (sans #k=) pour garder le meme lien."""
 import sys, os, json, base64, html, datetime
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 src, name, exp, out = sys.argv[1:5]
 b64 = lambda b: base64.urlsafe_b64encode(b).decode().rstrip("=")
-key = AESGCM.generate_key(256); iv = os.urandom(12)
+ub = lambda t: base64.urlsafe_b64decode(t + "=" * (-len(t) % 4))
+key = ub(sys.argv[5].replace("#k=", "")) if len(sys.argv) > 5 else AESGCM.generate_key(256); iv = os.urandom(12)
 data = json.dumps({"exp": exp, "html": open(src, encoding="utf-8").read()}).encode()
 ct = AESGCM(key).encrypt(iv, data, None)
 d = datetime.date.fromisoformat(exp)
